@@ -54,6 +54,8 @@ struct Settings: Codable, Equatable {
     var trackStudyUsage = true
     /// 아침 6시 이후 처음 맥을 쓸 때 할 일 창 띄우기
     var morningPlan = true
+    /// 창(정리 · 다음 집중 · 딴짓 경고 · 아침 할 일)과 알림을 저절로 띄울지. 끄면 메뉴 막대 🍅 로만 알린다
+    var popups = true
 
     init() {}
     init(from decoder: Decoder) throws {
@@ -71,6 +73,7 @@ struct Settings: Codable, Equatable {
         limitMin = try c.decodeIfPresent(Int.self, forKey: .limitMin) ?? d.limitMin
         trackStudyUsage = try c.decodeIfPresent(Bool.self, forKey: .trackStudyUsage) ?? d.trackStudyUsage
         morningPlan = try c.decodeIfPresent(Bool.self, forKey: .morningPlan) ?? d.morningPlan
+        popups = try c.decodeIfPresent(Bool.self, forKey: .popups) ?? d.popups
         self = clamped()
     }
 

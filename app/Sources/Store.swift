@@ -494,7 +494,7 @@ final class Store: ObservableObject {
     /// 앱이 켜져 있으면 매초 확인하므로, 맥을 켜거나 깨운 직후(또는 6시가 되는 순간) 바로 뜬다.
     func shouldShowMorningPlan(at date: Date = Date()) -> Bool {
         let k = dayKey(date)
-        guard settings.morningPlan, data.planShownDay != k,
+        guard settings.popups, settings.morningPlan, data.planShownDay != k,
               Calendar.current.component(.hour, from: date) >= Self.morningHour else { return false }
         mutate { $0.planShownDay = k }
         return true
@@ -591,7 +591,9 @@ final class Store: ObservableObject {
 
     // MARK: - 알림
 
-    func notify(_ title: String, _ body: String) {
+    /// important: 기록 저장 문제처럼 꺼 두어도 알려야 하는 알림
+    func notify(_ title: String, _ body: String, important: Bool = false) {
+        guard important || settings.popups else { return }
         let c = UNMutableNotificationContent()
         c.title = title
         c.body = body
@@ -641,7 +643,7 @@ final class Store: ObservableObject {
                 guard try Data(contentsOf: copy) == raw else { throw CocoaError(.fileWriteUnknown) }
                 data = DataFile()
                 saveError = nil
-                notify(L("기록 파일이 손상돼 새로 시작해요", "Your data file was damaged, so you are starting fresh"), L("원래 파일은 \(copy.lastPathComponent) 로 보관했어요.", "The original was kept as \(copy.lastPathComponent)."))
+                notify(L("기록 파일이 손상돼 새로 시작해요", "Your data file was damaged, so you are starting fresh"), L("원래 파일은 \(copy.lastPathComponent) 로 보관했어요.", "The original was kept as \(copy.lastPathComponent)."), important: true)
             } catch {
                 blockSaving(L("기록 파일이 손상됐는데 보관 복사본을 만들지 못해서 저장을 멈췄어요. 원본: \(dataURL.path)", "Your data file is damaged and a backup copy couldn't be made, so saving is paused. Original: \(dataURL.path)"))
             }
@@ -652,7 +654,7 @@ final class Store: ObservableObject {
         saveBlocked = true
         saveError = reason
         data = DataFile()
-        notify(L("기록을 저장하지 않고 있어요", "Your data isn't being saved"), reason)
+        notify(L("기록을 저장하지 않고 있어요", "Your data isn't being saved"), reason, important: true)
     }
 
     /// 변경이 계속 들어와도 최대 1초 안에 한 번은 저장된다.

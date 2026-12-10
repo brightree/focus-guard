@@ -1287,7 +1287,13 @@ struct SettingsView: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             Toggle(L("집중 중 쓴 앱 · 사이트 기록 (학습 통계용, 이 맥에만 저장)", "Track apps and sites used while focusing (for stats, stored only on this Mac)"), isOn: $s.trackStudyUsage)
+            Toggle(L("창 · 알림 저절로 띄우기", "Show windows and notifications on their own"), isOn: $s.popups)
+            Text(L("끄면 정리 · 다음 집중 · 딴짓 경고 · 아침 할 일 창과 알림이 뜨지 않아요. 진행 상황은 메뉴 막대 🍅 에서 보세요. (기록 저장 문제는 계속 알려요)",
+                   "When off, the wrap-up, next focus, distraction, and morning to-do windows and notifications don't appear. Check progress in the 🍅 menu bar. (Problems saving your data are still reported.)"))
+                .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             Toggle(L("아침 6시 이후 처음 맥을 쓸 때 할 일 창 띄우기", "Show to-dos the first time I use my Mac after 6 a.m."), isOn: $s.morningPlan)
+                .disabled(!s.popups)
 
             HStack {
                 Button(L("저장", "Save")) {

@@ -162,7 +162,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
             self?.checkNewDay(now)
         }.store(in: &bag)
         store.onPhaseChange = { [weak self] old, new in self?.phaseChanged(from: old, to: new) }
-        store.onPlayOver = { [weak self] in self?.showStart(quiet: true) }
+        store.onPlayOver = { [weak self] in if self?.store.settings.popups == true { self?.showStart(quiet: true) } }
 
         UNUserNotificationCenter.current().delegate = self
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
@@ -170,7 +170,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
         HotKey.handler = { [weak self] in self?.showQuickCapture() }
         HotKey.register()
         server.start()
-        watcher.onWarn = { [weak self] min, site, bid in self?.showWarning(min: min, site: site, bid: bid) }
+        watcher.onWarn = { [weak self] min, site, bid in
+            if self?.store.settings.popups == true { self?.showWarning(min: min, site: site, bid: bid) }
+        }
         store.onSecond = { [weak self] in self?.watcher.tick() }
         Updater.shared.start()
         RemindersSync.shared.start(store)
@@ -284,9 +286,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
         renderTitle()
         switch new {
         case .focus: watcher.sweepAllTabs() // 미리 열어둔 분산 사이트 탭도 막는다
-        case .wrap: showWrap(quiet: true)
+        case .wrap where store.settings.popups: showWrap(quiet: true)
         case .rest: Windows.shared.close("wrap")
-        case .idle where old == .rest: showStart(quiet: true) // 휴식 끝나면 바로 다음 할 일을 묻는다
+        case .idle where old == .rest && store.settings.popups: showStart(quiet: true) // 휴식 끝나면 바로 다음 할 일을 묻는다
         default: break
         }
     }
