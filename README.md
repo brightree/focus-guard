@@ -13,6 +13,8 @@ For macOS only; see [Install](#install).
 - **Timed free time:** When you need a break from work, right-click the 🍅 in the menu bar and pick 5, 10, 15, or 30 minutes. The same menu ends free time early. The menu bar counts down; distraction reminders pause until the time is up. Then you get a notification and the Start Focus window. If you keep going, the menu bar shows how far over you are (for example, `🎮 +3`) and you're reminded every 5 minutes.
 - **A "Later" list:** Capture a thought from the menu bar or press `⌥⇧L` from any app. Review your list during wrap-up.
 - **Daily planning:** Organize tasks into must-do, nice-to-do, and other tasks for today or any other day, then check them off as you go. A This Week list sits above the day's tasks for things to finish by Sunday. The to-do window opens the first time you use your Mac after 6 a.m. each day, showing anything you planned ahead; you can turn this off in Settings.
+- **iPhone and iPad sync (optional, off by default):** Turn it on in Settings to keep to-dos and Later items in two Reminders lists, "Focus Guard To-dos" and "Focus Guard Later", synced through iCloud. Checking off, adding, or editing items on your phone comes back to the app. Only to-dos for today and later are synced.
+- **Quiet pop-ups:** Windows that open on their own (wrap-up, next focus, free time over) appear in the top-right corner of the screen your pointer is on, without taking keyboard focus from the app you're using.
 - **Weekly history:** Review daily study time, completed sessions, wrap-up notes, and time spent on distracting sites. Sessions that cross midnight are split between the two days.
 - **Study stats:** By day or week, see study time, completed sessions, focus success rate, and the top five apps and websites you used while focusing, with their share and minutes.
 - **Friction before quitting:** Pausing during focus asks "Have you earned this break?" first, and giving up requires typing a confirmation phrase (configurable). Spacing and punctuation don't matter.
@@ -51,6 +53,7 @@ if ! xcode-select -p >/dev/null 2>&1; then xcode-select --install; echo "👉 Fi
 
 - If Xcode Command Line Tools aren't installed yet, an installer opens. When it finishes, paste the same command again.
 - The source is downloaded to `~/focus-guard`, built for your Mac, and opened.
+- On macOS 27 with only Command Line Tools installed, `build.sh` builds against the macOS 26 SDK automatically, because the SwiftUI macro plugin that the macOS 27 SDK needs comes only with Xcode.
 - If the build fails with errors about `Foundation` or the SDK, update or reinstall Command Line Tools (`sudo rm -rf /Library/Developer/CommandLineTools && xcode-select --install`), or use Option 1.
 
 ### Permissions
@@ -59,6 +62,7 @@ if ! xcode-select -p >/dev/null 2>&1; then xcode-select --install; echo "👉 Fi
 | --- | --- | --- |
 | Automation | When the app first tries to control a supported browser | Read tab URLs, redirect blocked tabs, and close a tab when you choose that action in a reminder. |
 | Notifications | On first launch | Show phase changes, distraction reminders, update notices, and storage problems. |
+| Reminders | When you turn on iPhone and iPad sync in Settings | Create and update the two Focus Guard lists in Reminders. |
 | Launch at login | When you enable it in Settings | Start Focus Guard when you log in. Blocking only works while the app is running. |
 
 If you deny browser automation, the menu bar panel shows a warning with a shortcut to **System Settings → Privacy & Security → Automation → Focus Guard**, where you can turn on the relevant browser.
@@ -99,7 +103,7 @@ macOS grants broad browser automation permission. This app uses it to read tab U
 
 The server requires the exact `Host` header `127.0.0.1:47321`. When an `Origin` header is present, it must match `http://127.0.0.1:47321`. These checks help restrict requests from other websites; they do not authenticate local applications. Malformed requests (missing, invalid, or duplicate `Content-Length`) are rejected, request bodies are limited to 64 KB, and connections are closed after 5 seconds.
 
-Other programs running on your Mac can read the current phase, remaining time, and session task title, or add items to the Later list through this server.
+Other programs running on your Mac can read the current phase, remaining time, and session task title, or add items to the Later and to-do lists through this server.
 
 If the server cannot start—for example, because another process is using the port—the app still redirects tabs to that address. The blocked page may fail to load; if another service is listening there, its response may appear instead. When the blocked page can't reach the app, it says so rather than claiming the session has ended.
 
@@ -129,7 +133,7 @@ There is no conflict resolution for multiple Macs sharing one folder. A later sa
 
 ### Network and system changes
 
-Focus Guard has no analytics or tracking. Its only outbound requests are the daily update check, which reads the latest release's version and notes from `api.github.com`, and, when you click **Update Now**, downloading that release (or, for source builds, `git pull`). Nothing about you or your usage is sent. **If you choose a folder synced by a cloud service (for example, Google Drive or iCloud Drive), that service uploads your records.**
+Focus Guard has no analytics or tracking. Apart from iCloud syncing the Reminders lists when you turn on iPhone and iPad sync, its only outbound requests are the daily update check, which reads the latest release's version and notes from `api.github.com`, and, when you click **Update Now**, downloading that release (or, for source builds, `git pull`). Nothing about you or your usage is sent. **If you choose a folder synced by a cloud service (for example, Google Drive or iCloud Drive), that service uploads your records.**
 
 The app does not require administrator privileges or change `/etc/hosts`, network settings, or other system files.
 
@@ -167,12 +171,15 @@ app/
   MakeIcon.swift           Draws the 🍅 app icon at build time
   Sources/
     main.swift             Menu bar, windows, global shortcut, and app startup
-    Store.swift            Timer, statistics, and JSON persistence
+    Store.swift            Timer, statistics, daily limits, and JSON persistence
     Models.swift           Data models and setting ranges
     BrowserWatcher.swift   Browser monitoring and redirects through AppleScript
     Server.swift           Loopback HTTP server for the blocked page
     BlockedPage.swift      Blocked-page HTML, CSS, and JavaScript
     Views.swift            SwiftUI views
+    Updater.swift          Daily update check and in-app install
+    SyncPlan.swift         Decides what to sync between the app and Reminders
+    RemindersSync.swift    Reads and writes the Reminders lists through EventKit
 ```
 
 ## Credits
