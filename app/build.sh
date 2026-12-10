@@ -6,6 +6,15 @@ cd "$(dirname "$0")"
 
 APP=FocusGuard.app
 VERSION=$(tr -d '[:space:]' < VERSION) # 버전은 app/VERSION 한 곳에서 관리 (변경 내역: CHANGELOG.md)
+
+# Command Line Tools 만 있는 맥: macOS 27 SDK 의 SwiftUI 는 매크로 플러그인이 필요한데 CLT 에는 없다 → 26.x SDK 로 빌드
+SDK_ARGS=()
+CLT=/Library/Developer/CommandLineTools
+if [[ "$(xcode-select -p)" == "$CLT" && ! -e "$CLT/usr/lib/swift/host/plugins/libSwiftUIMacros.dylib" ]]; then
+  OLD_SDK=$(ls -d "$CLT"/SDKs/MacOSX26*.sdk 2>/dev/null | sort -V | tail -1 || true)
+  [[ -n "$OLD_SDK" ]] && SDK_ARGS=(-sdk "$OLD_SDK")
+fi
+
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
@@ -13,18 +22,18 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 if [[ "${UNIVERSAL:-0}" == 1 ]]; then
   BIN=$(mktemp -d)
   for arch in arm64 x86_64; do
-    swiftc -O -target "$arch-apple-macos14.0" -o "$BIN/FocusGuard-$arch" Sources/*.swift
+    swiftc -O "${SDK_ARGS[@]}" -target "$arch-apple-macos14.0" -o "$BIN/FocusGuard-$arch" Sources/*.swift
   done
   lipo -create -output "$APP/Contents/MacOS/FocusGuard" "$BIN/FocusGuard-arm64" "$BIN/FocusGuard-x86_64"
   rm -rf "$BIN"
 else
-  swiftc -O -target "$(uname -m)-apple-macos14.0" -o "$APP/Contents/MacOS/FocusGuard" Sources/*.swift
+  swiftc -O "${SDK_ARGS[@]}" -target "$(uname -m)-apple-macos14.0" -o "$APP/Contents/MacOS/FocusGuard" Sources/*.swift
 fi
 
 # 🍅 앱 아이콘 (Finder · Dock · ⌘Tab 에 쓰인다)
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
-swiftc -o "$TMP/MakeIcon" MakeIcon.swift
+swiftc "${SDK_ARGS[@]}" -o "$TMP/MakeIcon" MakeIcon.swift
 "$TMP/MakeIcon" "$TMP/AppIcon.iconset"
 iconutil -c icns "$TMP/AppIcon.iconset" -o "$APP/Contents/Resources/AppIcon.icns"
 
