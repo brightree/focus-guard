@@ -56,8 +56,13 @@ final class Windows: NSObject, NSWindowDelegate {
                 w.setContentSize(NSSize(width: w.frame.width, height: min(height, (screen?.visibleFrame.height ?? 800) * 0.85)))
                 if let screen { center(w, on: screen) }
             } else if quiet, let screen {
-                let v = screen.visibleFrame
-                w.setFrameOrigin(NSPoint(x: v.maxX - w.frame.width - 16, y: v.maxY - w.frame.height - 16))
+                // 처음 만든 창은 아직 크기가 0일 수 있다 → 내용 크기를 먼저 맞춘 뒤 구석에 둔다
+                if let fit = w.contentView?.fittingSize, fit.width > 0, fit.height > 0 { w.setContentSize(fit) }
+                pinTopRight(w, on: screen)
+                // SwiftUI 가 크기를 나중에 바꿔도 화면 밖으로 밀려나지 않게 한 번 더 맞춘다
+                DispatchQueue.main.async { [weak self, weak w] in
+                    if let self, let w { self.pinTopRight(w, on: screen) }
+                }
             } else if let screen, w.frame.origin == .zero || w.screen != screen {
                 center(w, on: screen)
             }
@@ -77,6 +82,13 @@ final class Windows: NSObject, NSWindowDelegate {
     private func center(_ w: NSWindow, on screen: NSScreen) {
         let v = screen.visibleFrame, s = w.frame.size
         w.setFrameOrigin(NSPoint(x: (v.midX - s.width / 2).rounded(), y: (v.minY + (v.height - s.height) * 0.6).rounded()))
+    }
+
+    /// 화면 오른쪽 위 구석, 창 전체가 화면 안에 들어오게
+    private func pinTopRight(_ w: NSWindow, on screen: NSScreen) {
+        let v = screen.visibleFrame, s = w.frame.size
+        w.setFrameOrigin(NSPoint(x: max(v.minX, v.maxX - s.width - 16).rounded(),
+                                 y: max(v.minY, v.maxY - s.height - 16).rounded()))
     }
 
     func close(_ id: String) { windows[id]?.close() }
